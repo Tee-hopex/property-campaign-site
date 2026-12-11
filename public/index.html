@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESCRIPTION}}">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{DESCRIPTION}}">
+<meta property="og:image" content="{{OG_IMAGE}}">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  /* VOICE: calm, factual, trustworthy, like a good property listing
+     IDEA: a single property listing sheet
+     PICTURE: the photo gallery itself, full width at the top
+     COLOUR and TYPE: white, near-black, greys only; system sans-serif
+     LAYOUT: one column on phones; photos + sticky summary side by side on desktop */
+  :root{
+    color-scheme:light;
+    --bg:#fff; --ink:#111; --muted:#666; --soft:#f4f4f4; --line:#e5e5e5;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;min-width:0;margin:0;padding:0}
+  html{scroll-behavior:smooth;scroll-padding-top:64px;-webkit-text-size-adjust:100%}
+  body{font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);overflow-x:clip;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+  a{color:inherit}
+  img{display:block;max-width:100%}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+  h1{font-size:clamp(1.6rem,5vw,2.3rem);line-height:1.1;letter-spacing:-.02em;font-weight:700;text-wrap:balance}
+  h2{font-size:1.25rem;line-height:1.2;font-weight:700;margin-bottom:14px}
+  .muted{color:var(--muted)}
+  .draft{background:var(--soft);color:var(--muted);font-size:13px;text-align:center;padding:6px 12px}
+
+  /* Top bar */
+  .top{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+  .top .wrap{display:flex;align-items:center;justify-content:space-between;height:56px}
+  .brand{font-weight:700;letter-spacing:.02em}
+  .top a.call{font-size:.92rem;font-weight:600;text-decoration:none;white-space:nowrap}
+
+  /* Gallery */
+  .gal{position:relative;margin-top:16px}
+  .track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;border-radius:var(--radius);scrollbar-width:none}
+  .track::-webkit-scrollbar{display:none}
+  .slide{flex:0 0 100%;scroll-snap-align:start;aspect-ratio:4/3;border-radius:var(--radius);overflow:hidden;background:#e9e9e9}
+  .slide img{width:100%;height:100%;object-fit:cover}
+  .ph{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#888;font-size:.9rem;background:repeating-linear-gradient(45deg,#ececec 0 12px,#e6e6e6 12px 24px)}
+  .ph b{color:#555;font-size:1rem}
+  .count{position:absolute;right:12px;bottom:12px;background:rgba(0,0,0,.7);color:#fff;font-size:.8rem;padding:4px 10px;border-radius:999px}
+  .nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.92);box-shadow:0 1px 4px rgba(0,0,0,.2);font-size:1.3rem;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .nav.prev{left:10px}.nav.next{right:10px}
+  .thumbs{display:none;gap:8px;margin-top:8px}
+  .thumbs button{flex:1;aspect-ratio:4/3;border:2px solid transparent;border-radius:6px;overflow:hidden;background:#e9e9e9;cursor:pointer;padding:0;font-size:.7rem;color:#777}
+  .thumbs button.on{border-color:var(--ink)}
+  @media(min-width:900px){.thumbs{display:flex}}
+
+  /* Main layout */
+  .main{display:grid;gap:32px;margin-top:24px}
+  .main>.summary{order:-1}
+  @media(min-width:900px){.main{grid-template-columns:minmax(0,1fr) 360px;align-items:start}.main>.summary{order:0}}
+
+  /* Summary */
+  .summary .status{display:inline-block;font-size:.8rem;font-weight:600;border:1px solid var(--ink);border-radius:999px;padding:2px 10px;margin-bottom:10px}
+  .summary .loc{color:var(--muted);margin-top:6px}
+  .summary .price{font-size:clamp(1.7rem,6vw,2.2rem);font-weight:700;margin:16px 0 2px;letter-spacing:-.01em;white-space:nowrap}
+  .specs{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:var(--radius);margin:18px 0}
+  .specs div{padding:12px 8px;text-align:center;border-left:1px solid var(--line)}
+  .specs div:first-child{border-left:0}
+  .specs b{display:block;font-size:1.1rem}
+  .specs span{font-size:.78rem;color:var(--muted)}
+  .actions{display:grid;gap:10px}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 20px;border-radius:var(--radius);font:inherit;font-weight:600;text-decoration:none;cursor:pointer;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink)}
+  .btn.dark{background:var(--ink);color:#fff}
+  .btn:focus-visible,.nav:focus-visible,.thumbs button:focus-visible{outline:3px solid #999;outline-offset:2px}
+  .btn svg{width:20px;height:20px;flex:none}
+  @media(min-width:900px){.summary{position:sticky;top:76px;border:1px solid var(--line);border-radius:var(--radius);padding:24px}}
+
+  /* Content sections */
+  .sec{padding:28px 0;border-top:1px solid var(--line)}
+  .sec:first-child{border-top:0;padding-top:0}
+  .about p{max-width:65ch}
+  .about p+p{margin-top:10px}
+  .ticks{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:10px 20px}
+  @media(max-width:480px){.ticks{grid-template-columns:1fr}}
+  .ticks li{padding-left:26px;position:relative}
+  .ticks li::before{content:"";position:absolute;left:2px;top:7px;width:12px;height:7px;border-left:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(-45deg)}
+  .details{width:100%;border-collapse:collapse}
+  .details td{padding:11px 0;border-bottom:1px solid var(--line);vertical-align:top}
+  .details td:last-child{text-align:right;font-weight:600}
+  .plans{display:grid;gap:10px}
+  .plan{border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .plan h3{font-size:1rem}
+  .plan p{color:var(--muted);font-size:.9rem}
+  .plan .amt{text-align:right}
+  .plan .amt b{display:block;font-size:1.05rem;white-space:nowrap}
+  .plan .amt span{font-size:.85rem;color:var(--muted);white-space:nowrap}
+  .floor{aspect-ratio:16/10;border:1px dashed #bbb;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;color:var(--muted);background:var(--soft)}
+  .near{list-style:none}
+  .near li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .near li span:last-child{color:var(--muted);white-space:nowrap}
+
+  /* Booking modal: bottom sheet on phones, centred dialog on desktop */
+  dialog.modal{border:0;padding:0;margin:auto auto 0;width:100%;max-width:100%;max-height:92vh;max-height:92dvh;border-radius:16px 16px 0 0;background:#fff;color:var(--ink);box-shadow:0 -8px 40px rgba(0,0,0,.2);overflow:hidden}
+  dialog.modal[open]{display:flex;flex-direction:column;animation:up .25s ease-out}
+  dialog.modal::backdrop{background:rgba(0,0,0,.5)}
+  @keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+  @media(prefers-reduced-motion:reduce){dialog.modal[open]{animation:none}}
+  @media(min-width:640px){dialog.modal{margin:auto;max-width:520px;border-radius:16px;max-height:90vh}}
+  .m-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:20px 20px 14px;border-bottom:1px solid var(--line)}
+  .m-head h2{margin:0 0 2px;font-size:1.3rem}
+  .m-head p{font-size:.88rem}
+  .x{flex:none;width:44px;height:44px;margin:-8px -8px 0 0;border:0;background:none;border-radius:50%;font-size:1.6rem;line-height:1;cursor:pointer;color:var(--ink)}
+  .x:hover{background:var(--soft)}
+  .x:focus-visible{outline:3px solid #999}
+  .m-body{overflow-y:auto;padding:18px 20px calc(20px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+  .m-prop{display:flex;justify-content:space-between;gap:10px;background:var(--soft);border-radius:var(--radius);padding:10px 14px;font-size:.9rem}
+  .m-prop b{white-space:nowrap}
+  body.locked{overflow:hidden}
+  form{display:grid;gap:16px;margin-top:18px}
+  .field label,.legend{display:block;font-weight:600;font-size:.92rem;margin-bottom:6px}
+  input,select{width:100%;font:inherit;font-size:16px;padding:13px 14px;border:1.5px solid #d4d4d4;border-radius:var(--radius);background:#fff;color:var(--ink);min-height:50px}
+  input:focus,select:focus{outline:none;border-color:var(--ink)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .phone{display:flex}
+  .phone span{display:flex;align-items:center;padding:0 12px;border:1.5px solid #d4d4d4;border-right:0;border-radius:var(--radius) 0 0 var(--radius);background:#fafafa;color:var(--muted);font-weight:600}
+  .phone input{border-radius:0 var(--radius) var(--radius) 0}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .seg label{position:relative}
+  .seg input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+  .seg span{display:flex;align-items:center;justify-content:center;min-height:50px;border:1.5px solid #d4d4d4;border-radius:var(--radius);background:#fff;font-weight:600;font-size:.92rem;cursor:pointer;text-align:center;padding:0 8px}
+  .seg input:checked+span{border-color:var(--ink);background:var(--ink);color:#fff}
+  .seg input:focus-visible+span{outline:3px solid #999;outline-offset:2px}
+  .consent{display:flex;gap:10px;align-items:flex-start;font-size:.88rem;color:var(--muted);font-weight:400}
+  .consent input{width:20px;height:20px;min-height:0;flex:none;margin-top:2px;accent-color:#111}
+  .err{display:none;color:#b00020;font-size:.85rem;margin-top:5px}
+  .field.bad .err{display:block}
+  .field.bad input,.field.bad select{border-color:#b00020}
+  .done{display:none;text-align:center;padding:24px 0 4px}
+  .done h3{font-size:1.2rem;margin-bottom:6px}
+  .done .btn{margin-top:18px}
+
+  footer{padding:28px 0;font-size:.85rem;color:var(--muted)}
+  footer p+p{margin-top:8px}
+
+  /* Fixed contact bar */
+  .bar{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+  .bar .btn{min-height:46px;padding:0 10px;font-size:.92rem}
+  @media(min-width:900px){.bar{display:none}body{padding-bottom:0}}
+</style>
+<style>
+  .banner{background:#111;color:#fff;font-size:14px;text-align:center;padding:8px 14px}
+  .preview{background:#fff4d6;color:#5a4500;font-size:13px;text-align:center;padding:6px 12px}
+  .sold-note{border:1px solid var(--ink);border-radius:var(--radius);padding:12px 14px;font-size:.92rem;margin-bottom:10px}
+  .floorplans{display:grid;gap:10px}
+  .floorplans img{width:100%;border:1px solid var(--line);border-radius:var(--radius);background:#fff}
+  .hide{display:none!important}
+  .form-error{display:none;background:#fdecee;color:#8a0016;border-radius:var(--radius);padding:10px 14px;font-size:.9rem}
+  .ref{display:inline-block;font-weight:700;letter-spacing:.04em;border:1px dashed #999;border-radius:8px;padding:4px 10px;margin-top:10px}
+  .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+  select option:disabled{color:#aaa}
+</style>
+</head>
+<body>
+
+<div class="preview hide" id="previewBar">Preview: this property is not published, so only signed-in staff can see it.</div>
+<div class="draft hide" id="draftBar"></div>
+<div class="banner hide" id="announce"></div>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand" id="brand"></div>
+    <a class="call" href="#" data-call id="topCall"></a>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="gal" aria-roledescription="carousel" aria-label="Property photos">
+    <div class="track" id="track" tabindex="0"></div>
+    <button class="nav prev" id="prev" type="button" aria-label="Previous photo">‹</button>
+    <button class="nav next" id="next" type="button" aria-label="Next photo">›</button>
+    <div class="count" id="count"></div>
+  </div>
+  <div class="thumbs" id="thumbs"></div>
+
+  <div class="main">
+    <div>
+      <section class="sec about" id="secAbout">
+        <h2>About this home</h2>
+        <div id="about"></div>
+      </section>
+      <section class="sec" id="secFeatures">
+        <h2>Features</h2>
+        <ul class="ticks" id="features"></ul>
+      </section>
+      <section class="sec" id="secDetails">
+        <h2>Property details</h2>
+        <table class="details" id="details"></table>
+      </section>
+      <section class="sec" id="secPlans">
+        <h2>Payment options</h2>
+        <div class="plans" id="plans"></div>
+        <p class="muted" style="font-size:.85rem;margin-top:10px">Ask our team for a full payment schedule.</p>
+      </section>
+      <section class="sec" id="secFloor">
+        <h2>Floor plan</h2>
+        <div class="floorplans" id="floor"></div>
+      </section>
+      <section class="sec" id="secLocation">
+        <h2>Location</h2>
+        <p id="address" style="margin-bottom:10px"></p>
+        <ul class="near" id="near"></ul>
+        <a class="btn" id="mapLink" href="#" target="_blank" rel="noopener" style="margin-top:16px">Open in Google Maps</a>
+      </section>
+    </div>
+
+    <aside class="summary" id="summary">
+      <span class="status" id="status"></span>
+      <h1 id="title"></h1>
+      <p class="loc" id="loc"></p>
+      <div class="price" id="price"></div>
+      <div class="muted" style="font-size:.9rem" id="priceNote"></div>
+      <div class="specs" id="specs"></div>
+      <div class="actions">
+        <div class="sold-note hide" id="soldNote"></div>
+        <button class="btn dark" type="button" data-book>Book a viewing</button>
+        <a class="btn" href="#" data-wa>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s1 2.5 1.1 2.7c.1.2 1.9 2.9 4.6 4 1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>
+          Chat on WhatsApp</a>
+        <a class="btn" href="#" data-call>Call <span id="sumCall"></span></a>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- Booking modal -->
+<dialog class="modal" id="book" aria-labelledby="bookTitle">
+  <div class="m-head">
+    <div>
+      <h2 id="bookTitle">Book a viewing</h2>
+      <p class="muted" id="bookIntro"></p>
+    </div>
+    <button class="x" type="button" data-close aria-label="Close">×</button>
+  </div>
+  <div class="m-body">
+    <div class="m-prop"><span id="mProp"></span><b id="mPrice"></b></div>
+
+    <form id="form" novalidate>
+      <div class="form-error" id="formError" role="alert"></div>
+      <div class="hp" aria-hidden="true"><label>Website <input id="fWebsite" tabindex="-1" autocomplete="off"></label></div>
+      <div class="field" data-f="name">
+        <label for="fName">Full name</label>
+        <input id="fName" autocomplete="name" maxlength="80">
+        <div class="err">Please enter your name.</div>
+      </div>
+      <div class="field" data-f="phone">
+        <label for="fPhone">Phone number</label>
+        <div class="phone"><span>+234</span><input id="fPhone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="803 000 0000"></div>
+        <div class="err">Please enter a valid Nigerian phone number.</div>
+      </div>
+      <div class="field" data-f="visitType">
+        <span class="legend" id="vtLabel">How would you like to view it?</span>
+        <div class="seg" role="radiogroup" aria-labelledby="vtLabel" id="vtGroup"></div>
+        <div class="err">Please choose one.</div>
+      </div>
+      <div class="row2">
+        <div class="field" data-f="date">
+          <label for="fDate">Date</label>
+          <input id="fDate" type="date">
+          <div class="err">That day isn't available.</div>
+        </div>
+        <div class="field" data-f="time">
+          <label for="fTime">Time</label>
+          <select id="fTime"><option value="">Pick a date first</option></select>
+          <div class="err">Pick a time.</div>
+        </div>
+      </div>
+      <div class="field" data-f="consent">
+        <label class="consent"><input type="checkbox" id="fConsent">
+          <span>I agree to be contacted about this property by phone, SMS or WhatsApp. My details won't be shared with anyone else.</span></label>
+        <div class="err">Please tick to continue.</div>
+        <details style="margin-top:8px;font-size:.85rem;color:var(--muted)"><summary style="cursor:pointer">How we use your details</summary>
+          <p style="margin-top:6px" id="privacyShort"></p></details>
+      </div>
+      <button class="btn dark" type="submit" id="submit">Book my viewing</button>
+    </form>
+
+    <div class="done" id="done" role="status">
+      <h3 id="doneTitle">Booking received</h3>
+      <p class="muted" id="doneMsg"></p>
+      <div class="ref hide" id="doneRef"></div>
+      <a class="btn dark" href="#" data-wa id="doneWa" style="margin-top:18px">Chat with us on WhatsApp</a>
+      <button class="btn" type="button" data-close style="width:100%;margin-top:10px">Close</button>
+    </div>
+  </div>
+</dialog>
+
+<footer>
+  <div class="wrap">
+    <p><b id="devName"></b> · <span id="devInfo"></span></p>
+    <p id="privacy"></p>
+    <p id="disclaimer"></p>
+  </div>
+</footer>
+
+<nav class="bar" aria-label="Contact">
+  <a class="btn" href="#" data-call>Call</a>
+  <a class="btn" href="#" data-wa>WhatsApp</a>
+  <button class="btn dark" type="button" data-book>Book viewing</button>
+</nav>
+
+<script>
+window.__SITE__ = /*__SITE_DATA__*/null;
+</script>
+<script>
+{
+const S = window.__SITE__;
+if (!S) {
+  document.body.innerHTML = '<p style="padding:40px;font:16px system-ui">This page needs the server. Run <b>npm start</b> and open http://localhost:3000</p>';
+  throw new Error("No site data");
+}
+const P = S.property, C = S.contact, B = S.booking, CO = S.company;
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const naira = n => "₦" + Math.round(Number(n) || 0).toLocaleString("en-NG");
+const show = (id, on) => $(id).classList.toggle("hide", !on);
+const fill = (tpl, vals) => String(tpl || "").replace(/\{(\w+)\}/g, (m, k) => k in vals ? vals[k] : m);
+
+/* ---------- visitor + campaign source ---------- */
+const qs = new URLSearchParams(location.search);
+let source = qs.get("src") || qs.get("utm_source"), visitor = "";
+try {
+  source = source || sessionStorage.getItem("lp_src");
+  if (source) sessionStorage.setItem("lp_src", source);
+  visitor = localStorage.getItem("lp_vid") || (Math.random().toString(36).slice(2) + Date.now().toString(36));
+  localStorage.setItem("lp_vid", visitor);
+} catch (e) {}
+source = (source || "direct").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40) || "direct";
+
+function track(event, detail) {
+  if (S.site.preview) return;  // staff previews aren't counted
+  const body = JSON.stringify({ event, source, visitor, propertyId: P.id, detail });
+  try { if (!navigator.sendBeacon || !navigator.sendBeacon("/api/event", new Blob([body], { type: "text/plain" }))) fetch("/api/event", { method: "POST", body, keepalive: true }); } catch (e) {}
+  if (window.gtag) gtag("event", event, { source });
+}
+if (S.site.gaId) {
+  const g = document.createElement("script"); g.async = true; g.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(S.site.gaId); document.head.appendChild(g);
+  window.dataLayer = window.dataLayer || []; window.gtag = function(){ dataLayer.push(arguments); }; gtag("js", new Date()); gtag("config", S.site.gaId);
+}
+track("page_view");
+
+/* ---------- banners ---------- */
+if (S.site.preview) show("previewBar", true);
+if (S.site.draftBanner && S.site.draftText) { $("draftBar").textContent = S.site.draftText; show("draftBar", true); }
+if (S.site.announcement) { $("announce").textContent = S.site.announcement; show("announce", true); }
+
+/* ---------- listing ---------- */
+$("brand").textContent = CO.name;
+$("topCall").textContent = "Call " + C.callDisplay;
+$("sumCall").textContent = C.callDisplay;
+$("status").textContent = P.status;
+$("title").textContent = P.title;
+$("loc").textContent = P.area;
+$("price").textContent = P.price ? naira(P.price) : "Price on request";
+$("priceNote").textContent = P.priceNote || "";
+$("specs").innerHTML = P.specs.map(s => `<div><b>${esc(s.value)}</b><span>${esc(s.label)}</span></div>`).join("");
+$("specs").style.gridTemplateColumns = `repeat(${Math.max(1, P.specs.length)},1fr)`;
+show("specs", P.specs.length);
+$("about").innerHTML = P.about.map(p => `<p>${esc(p)}</p>`).join(""); show("secAbout", P.about.length);
+$("features").innerHTML = P.features.map(f => `<li>${esc(f)}</li>`).join(""); show("secFeatures", P.features.length);
+$("details").innerHTML = P.details.map(d => `<tr><td class="muted">${esc(d.label)}</td><td>${esc(d.value)}</td></tr>`).join(""); show("secDetails", P.details.length);
+$("address").textContent = P.address;
+$("near").innerHTML = P.nearby.map(n => `<li><span>${esc(n.place)}</span><span>${esc(n.time)}</span></li>`).join("");
+show("secLocation", P.address || P.nearby.length);
+$("mapLink").href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(P.mapQuery || P.address);
+show("mapLink", P.mapQuery || P.address);
+$("mapLink").addEventListener("click", () => track("map_open"));
+$("floor").innerHTML = P.floorPlan.map(f => `<a href="${esc(f.src)}" target="_blank" rel="noopener"><img src="${esc(f.src)}" alt="${esc(f.label || "Floor plan")}" loading="lazy"></a>`).join("");
+show("secFloor", P.floorPlan.length);
+$("floor").addEventListener("click", () => track("floorplan_view"));
+$("devName").textContent = CO.name;
+$("devInfo").textContent = [CO.rc, CO.address].filter(Boolean).join(" · ");
+$("privacy").innerHTML = "<b>Privacy notice:</b> " + esc(CO.privacyNotice);
+$("privacyShort").textContent = CO.privacyNotice;
+$("disclaimer").textContent = CO.disclaimer;
+
+$("plans").innerHTML = P.plans.map(pl => {
+  let main, sub;
+  if (pl.type === "outright") { main = naira(P.price * (1 - pl.discount / 100)); sub = "one payment"; }
+  else {
+    const total = P.price * (1 + pl.premium / 100), dep = total * pl.deposit / 100, months = Math.max(1, pl.months);
+    main = naira(dep) + " deposit"; sub = `then ${naira((total - dep) / months)}/month`;
+  }
+  return `<div class="plan"><div><h3>${esc(pl.name)}</h3><p>${esc(pl.note)}</p></div><div class="amt"><b>${main}</b><span>${sub}</span></div></div>`;
+}).join("");
+show("secPlans", P.plans.length && P.price);
+
+/* ---------- gallery ---------- */
+const photos = P.photos.length ? P.photos : [{ label: "Photos coming soon" }];
+const track_ = $("track");
+track_.innerHTML = photos.map((ph, i) => `<div class="slide">${ph.src
+  ? `<img src="${esc(ph.src)}" alt="${esc(ph.label || P.title)}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>`
+  : `<div class="ph"><b>${esc(ph.label)}</b></div>`}</div>`).join("");
+$("thumbs").innerHTML = photos.length > 1 ? photos.map(ph => `<button type="button" aria-label="Show ${esc(ph.label || "photo")}"><img src="${esc(ph.thumb)}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover"></button>`).join("") : "";
+const slides = [...track_.children], thumbs = [...$("thumbs").children];
+let cur = 0, seen = new Set([0]);
+const go = i => { i = Math.max(0, Math.min(slides.length - 1, i)); track_.scrollTo({ left: slides[i].offsetLeft - track_.offsetLeft, behavior: "smooth" }); };
+const update = () => {
+  cur = Math.round(track_.scrollLeft / (slides[0].offsetWidth + 8));
+  $("count").textContent = `${cur + 1} / ${slides.length}`;
+  thumbs.forEach((t, i) => t.classList.toggle("on", i === cur));
+  $("prev").style.visibility = cur === 0 ? "hidden" : "visible";
+  $("next").style.visibility = cur === slides.length - 1 ? "hidden" : "visible";
+  if (!seen.has(cur)) { seen.add(cur); if (seen.size === 3) track("photo_view", "3+ photos"); }
+};
+track_.addEventListener("scroll", () => requestAnimationFrame(update), { passive: true });
+$("prev").addEventListener("click", () => go(cur - 1));
+$("next").addEventListener("click", () => go(cur + 1));
+thumbs.forEach((t, i) => t.addEventListener("click", () => go(i)));
+track_.addEventListener("keydown", e => { if (e.key === "ArrowRight") go(cur + 1); if (e.key === "ArrowLeft") go(cur - 1); });
+show("count", slides.length > 1);
+update();
+
+/* ---------- contact links ---------- */
+const waLink = t => `https://wa.me/${C.whatsapp}?text=${encodeURIComponent(t)}`;
+const hello = fill(C.whatsappGreeting, { title: P.title, area: P.area, price: P.price ? naira(P.price) : "price on request" });
+document.querySelectorAll("[data-wa]").forEach(a => {
+  a.href = waLink(hello); a.target = "_blank"; a.rel = "noopener";
+  a.addEventListener("click", () => track("whatsapp_click"));
+});
+document.querySelectorAll("[data-call]").forEach(a => {
+  a.href = "tel:" + C.callNumber;
+  a.addEventListener("click", () => track("call_click"));
+});
+
+/* ---------- booking availability ---------- */
+const [ty, tm, td] = B.today.split("-").map(Number);
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const plus = n => ymd(new Date(ty, tm - 1, td + n));
+const minDate = plus(B.leadDays), maxDate = plus(B.windowDays);
+const dayOK = v => {
+  if (!v || v < minDate || v > maxDate || B.blocked.includes(v)) return false;
+  const [y, m, d] = v.split("-").map(Number);
+  return B.days.includes(new Date(y, m - 1, d).getDay());
+};
+$("fDate").min = minDate; $("fDate").max = maxDate;
+function fillTimes() {
+  const v = $("fDate").value, sel = $("fTime"), prev = sel.value;
+  if (!v) { sel.innerHTML = '<option value="">Pick a date first</option>'; return; }
+  if (!dayOK(v)) { sel.innerHTML = '<option value="">Not available</option>'; mark("date", true); return; }
+  mark("date", false);
+  const full = B.full[v] || [];
+  const free = B.slots.filter(s => !full.includes(s));
+  sel.innerHTML = `<option value="">${free.length ? "Select" : "Fully booked"}</option>` +
+    B.slots.map(s => `<option value="${esc(s)}"${full.includes(s) ? " disabled" : ""}>${esc(s)}${full.includes(s) ? " (booked)" : ""}</option>`).join("");
+  if (free.includes(prev)) sel.value = prev;
+}
+$("fDate").addEventListener("change", fillTimes);
+$("vtGroup").innerHTML = B.visitTypes.map((t, i) => `<label><input type="radio" name="vt" value="${esc(t)}"${i ? "" : " checked"}><span>${esc(t)}</span></label>`).join("");
+$("bookIntro").textContent = B.intro;
+
+if (!B.enabled) {
+  document.querySelectorAll("[data-book]").forEach(b => b.classList.add("hide"));
+  $("soldNote").textContent = /sold/i.test(P.status) ? "This property has been sold. Chat with us about similar homes." : "Viewings can't be booked online right now. Chat with us or call to arrange one.";
+  show("soldNote", true);
+  document.querySelector(".bar").style.gridTemplateColumns = "1fr 1fr";
+}
+
+/* ---------- booking modal ---------- */
+const modal = $("book");
+$("mProp").textContent = `${P.title}, ${P.area}`;
+$("mPrice").textContent = P.price ? naira(P.price) : "";
+let opener = null;
+function resetForm() {
+  $("form").reset(); $("form").style.display = ""; $("done").style.display = "none";
+  $("submit").disabled = false; $("submit").textContent = "Book my viewing";
+  show("formError", false); fillTimes();
+  document.querySelectorAll(".field.bad").forEach(f => f.classList.remove("bad"));
+  const first = document.querySelector('input[name="vt"]'); if (first) first.checked = true;
+}
+function openBooking() {
+  if (!B.enabled) return;
+  opener = document.activeElement;
+  if ($("done").style.display === "block") resetForm();
+  if (typeof modal.showModal === "function") modal.showModal(); else modal.setAttribute("open", "");
+  document.body.classList.add("locked");
+  setTimeout(() => $("fName").focus(), 50);
+  track("booking_open");
+}
+function closeBooking() { if (modal.open) { if (modal.close) modal.close(); else { modal.removeAttribute("open"); modal.dispatchEvent(new Event("close")); } } }
+modal.addEventListener("close", () => { document.body.classList.remove("locked"); opener?.focus?.(); });
+document.querySelectorAll("[data-book]").forEach(b => b.addEventListener("click", openBooking));
+modal.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", closeBooking));
+modal.addEventListener("click", e => { if (e.target === modal) closeBooking(); });
+if (location.hash === "#book") openBooking();
+
+/* ---------- submit ---------- */
+function normPhone(v) {
+  let d = v.replace(/\D/g, "");
+  if (d.startsWith("234")) d = d.slice(3);
+  if (d.startsWith("0")) d = d.slice(1);
+  return /^[789][01]\d{8}$/.test(d) ? "+234" + d : null;
+}
+function mark(f, bad, msg) {
+  const el = document.querySelector(`.field[data-f="${f}"]`); if (!el) return !bad;
+  el.classList.toggle("bad", !!bad);
+  if (msg) el.querySelector(".err").textContent = msg;
+  return !bad;
+}
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  show("formError", false);
+  const name = $("fName").value.trim(), phone = normPhone($("fPhone").value), date = $("fDate").value, time = $("fTime").value;
+  const vt = document.querySelector('input[name="vt"]:checked')?.value;
+  let ok = mark("name", name.length < 2);
+  ok = mark("phone", !phone) && ok;
+  ok = mark("visitType", !vt) && ok;
+  ok = mark("date", !dayOK(date), "That day isn't available.") && ok;
+  ok = mark("time", !time) && ok;
+  ok = mark("consent", !$("fConsent").checked) && ok;
+  if (!ok) { document.querySelector(".field.bad input, .field.bad select")?.focus(); return; }
+
+  const [y, m, d] = date.split("-").map(Number);
+  const when = new Date(y, m - 1, d).toLocaleDateString("en-NG", { weekday: "long", day: "numeric", month: "long" });
+  const btn = $("submit"); btn.disabled = true; btn.textContent = "Sending…";
+  const payload = { propertyId: P.id, name, phone, visitType: vt, date, time, consent: true, source, website: $("fWebsite").value };
+
+  let res, data = {};
+  try {
+    res = await fetch("/api/book", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    data = await res.json().catch(() => ({}));
+  } catch (err) { res = null; }
+
+  if (res && !res.ok) {   // server said no: show why, keep the form
+    btn.disabled = false; btn.textContent = "Book my viewing";
+    for (const [f, msg] of Object.entries(data.errors || {})) mark(f, true, msg);
+    if (data.errors?.time) { (B.full[date] ||= []).push(time); fillTimes(); }
+    $("formError").textContent = data.error || "Something went wrong. Please try again.";
+    show("formError", true);
+    return;
+  }
+
+  $("form").style.display = "none";
+  $("done").style.display = "block";
+  if (res) {
+    $("doneTitle").textContent = "Booking received";
+    $("doneMsg").textContent = `${vt} on ${when} at ${time}. ` + fill(B.successText, { phone });
+    $("doneRef").textContent = "Reference: " + data.ref; show("doneRef", true);
+    $("doneWa").href = waLink(`Hi, I just booked a viewing (ref ${data.ref}) for ${when} at ${time}.`);
+    $("doneWa").textContent = "Chat with us on WhatsApp";
+  } else {                // no connection: hand the booking to WhatsApp so it isn't lost
+    $("doneTitle").textContent = "One last step";
+    $("doneMsg").textContent = "We couldn't reach our server. Tap below to send your booking to our team on WhatsApp.";
+    show("doneRef", false);
+    $("doneWa").href = waLink(`Hi, I'd like to book a viewing.\n\nProperty: ${P.title}, ${P.area}\nName: ${name}\nPhone: ${phone}\nType: ${vt}\nDate: ${when}\nTime: ${time}`);
+    $("doneWa").textContent = "Send booking on WhatsApp";
+  }
+  modal.querySelector(".m-body").scrollTop = 0;
+});
+}
+</script>
+</body>
+</html>
