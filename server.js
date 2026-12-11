@@ -117,6 +117,12 @@ function renderSite(req, res, slug) {
   res.type("html").send(html);
 }
 
+// Health check for the host (Render): confirms the server and database respond
+app.get("/healthz", (req, res) => {
+  try { db.prepare("SELECT 1").get(); res.json({ ok: true }); }
+  catch { res.status(503).json({ ok: false }); }
+});
+
 app.get("/", (req, res) => renderSite(req, res, null));
 app.get("/p/:slug", (req, res) => renderSite(req, res, req.params.slug));
 app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "30d", immutable: true }));

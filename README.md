@@ -38,11 +38,17 @@ Then open http://localhost:4000/admin. The first time it opens, it asks you to c
 6. Create the MTN BrandX link (**Campaign links**) and use it in the message.
 7. Book a test viewing on your phone, then check it shows up in **Bookings**.
 
-## Hosting
-This needs a host that runs Node.js; static-only hosting won't work. Options include:
-- **A VPS** (e.g. DigitalOcean or Hetzner): `npm install`, then keep it running with `pm2 start server.js`. Put Nginx or Caddy in front for HTTPS.
-- **Render or Railway**: deploy the folder and **attach a persistent disk**. Point `DATA_DIR` and `UPLOAD_DIR` at it, or the bookings and photos will be lost on every redeploy.
-- **cPanel with "Setup Node.js App"**: set the startup file to `server.js`.
+## Hosting (Render)
+The site is set up for [Render](https://render.com) using `render.yaml`:
+1. In Render: **New → Blueprint**, connect GitHub, and pick this repository.
+2. Render reads `render.yaml` and creates the web service (Starter plan, Frankfurt) with a 1 GB permanent disk at `/var/data`. Click **Apply**.
+3. When the deploy finishes, open `https://<your-service>.onrender.com/admin` **straight away** and create the admin account. The first person to open it gets that account.
+4. Optional: **Settings → Custom Domains** to use your own domain, e.g. `homes.yourcompany.com`.
+
+Every push to `main` redeploys automatically. The database and photos are on the disk, so they survive redeploys.
+The disk means each deploy has a short pause (under a minute) while the old version stops and the new one starts, so avoid deploying during a campaign send.
+
+Other hosts work too, as long as they run Node.js 22.13+ and keep files between restarts (a VPS, Railway or Fly.io). Static-only hosts such as Vercel, Netlify or GitHub Pages won't work.
 
 Environment variables (all optional):
 
@@ -55,7 +61,8 @@ Environment variables (all optional):
 Always serve the site over **HTTPS** in production. Sign-in cookies are marked secure automatically when they are.
 
 ## Backups
-Everything lives in two places: **`data/site.db`** (content, bookings, users, statistics) and **`public/uploads/`** (photos). Back up both regularly.
+Everything lives in two places: the database **`site.db`** (content, bookings, users, statistics) and the **uploads** folder (photos). Locally these are `data/` and `public/uploads/`; on Render they are `/var/data/db` and `/var/data/uploads`.
+Render takes a daily snapshot of the disk automatically (see the service's **Disks** tab). Also export bookings to CSV from the back office now and then.
 
 ## Files
 - `server.js`: web server, public pages and all the APIs
@@ -63,3 +70,4 @@ Everything lives in two places: **`data/site.db`** (content, bookings, users, st
 - `lib/auth.js`: sign-in, sessions and roles
 - `public/index.html`: the public page template (filled in from the database)
 - `admin/`: the back office (`index.html`, `admin.css`, `admin.js`)
+- `render.yaml`: Render hosting settings

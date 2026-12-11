@@ -1,0 +1,24 @@
+# Render blueprint: Dashboard → New → Blueprint → pick this repository.
+# Creates one web service with a permanent disk for the database and photos.
+services:
+  - type: web
+    name: property-campaign-site
+    runtime: node
+    plan: starter            # paid plan needed: free instances can't have a permanent disk
+    region: frankfurt        # closest Render region to Nigeria
+    branch: main
+    autoDeploy: true         # redeploys on every push to main
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATA_DIR
+        value: /var/data/db
+      - key: UPLOAD_DIR
+        value: /var/data/uploads
+    disk:
+      name: site-data
+      mountPath: /var/data   # database (db/) and uploaded photos (uploads/) live here
+      sizeGB: 1              # plenty for the database + several hundred photos; can be increased later, not decreased
