@@ -167,13 +167,45 @@ app.get("/healthz", (req, res) => {
 });
 
 app.get("/", renderHome);
+
+// All published properties, with filters on the page
+function renderListing(req, res) {
+  const settings = getSettings();
+  const user = auth.currentUser(req);
+  if (settings.site.maintenance && !(user && req.query.preview === "1")) return simplePage(res, 503, settings.company.name, settings.site.maintenanceText, settings);
+  const rows = db.prepare("SELECT * FROM properties WHERE published = 1 ORDER BY featured DESC, updated_at DESC").all();
+  const num = v => { const n = parseInt(String(v).replace(/[^\d]/g, ""), 10); return Number.isFinite(n) ? n : null; };
+  const properties = rows.map(r => {
+    const p = publicProperty(r);
+    const spec = re => p.specs.find(s => re.test(s.label));
+    return { id: p.id, slug: p.slug, title: p.title, status: p.status, featured: p.featured, area: p.area, price: p.price, priceNote: p.priceNote,
+      specs: p.specs.slice(0, 4), about: p.about[0] || "", created: p.created_at,
+      beds: spec(/bed/i) ? num(spec(/bed/i).value) : null,
+      photos: p.photos.slice(0, 5).map(x => ({ src: x.src, thumb: x.thumb, label: x.label })), photoCount: p.photos.length };
+  });
+  const c = settings.contact, list = t => String(t || "").split(",").map(x => x.trim()).filter(Boolean);
+  const data = {
+    company: companyPublic(settings),
+    contact: { callNumber: c.callNumber, callDisplay: c.callDisplay, whatsapp: c.whatsapp, email: c.email, otherPhones: list(c.otherPhones), otherEmails: list(c.otherEmails) },
+    properties,
+    site: { announcement: settings.site.announcementEnabled ? settings.site.announcement : "", gaId: settings.site.gaId, preview: !!user }
+  };
+  const base = `${req.protocol}://${req.get("host")}`;
+  res.setHeader("Cache-Control", "no-store");
+  res.type("html").send(fillTemplate(path.join(PUBLIC_DIR, "properties.html"), {
+    TITLE: `Properties for sale and rent | ${settings.company.name}`,
+    DESCRIPTION: `Homes, land and offices for sale and rent in Lagos from ${settings.company.name}. See photos and prices, and book a viewing online.`,
+    OG_IMAGE: base + (properties[0]?.photos[0]?.src || "/brand/logo.svg")
+  }, data));
+}
+app.get(["/properties", "/properties/"], renderListing);
 app.get("/p/:slug", (req, res) => renderSite(req, res, req.params.slug));
 app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "30d", immutable: true }));
 app.use("/brand", express.static(path.join(PUBLIC_DIR, "brand"), { maxAge: "5m" })); // logo: short cache so changes show quickly
 app.use(express.static(PUBLIC_DIR, { index: false, maxAge: "1h" }));
 
 /* ---------- Public API: tracking ---------- */
-const EVENTS = new Set(["home_view", "page_view", "booking_open", "whatsapp_click", "call_click", "map_open", "photo_view", "floorplan_view"]);
+const EVENTS = new Set(["home_view", "listing_view", "page_view", "booking_open", "whatsapp_click", "call_click", "map_open", "photo_view", "floorplan_view"]);
 app.post("/api/event", auth.rateLimit({ windowMs: 60e3, max: 120 }), express.text({ type: "*/*", limit: "4kb" }), (req, res) => {
   let d = {};
   try { d = JSON.parse(req.body || "{}"); } catch {}

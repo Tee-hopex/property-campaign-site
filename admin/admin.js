@@ -868,7 +868,7 @@ async function demoCard(body) {
   card.className = "card"; card.style.cssText = "max-width:720px;margin-top:20px";
   card.innerHTML = `<h2>Demo data</h2>
     <p class="muted small" style="margin-bottom:12px">Fills the site with sample photos, about 2,000 visitors over 30 days, around 90 bookings, 4 campaign links,
-      a draft property and 3 demo team members, so you can see how everything looks in use. Your own account and the property's text aren't changed.</p>
+      5 sample listings for the properties page, a draft property and 3 demo team members, so you can see how everything looks in use. Your own account and the property's text aren't changed.</p>
     <div id="demoState" class="muted small">Checking…</div>`;
   body.appendChild(card);
   const st = card.querySelector("#demoState");
@@ -893,7 +893,7 @@ async function demoCard(body) {
       } catch (err) { fail(err); show(false); }
     });
     st.querySelector("#demoDel")?.addEventListener("click", async e => {
-      if (!await confirmBox("Remove all demo photos, visitors, bookings, campaign links, the draft property and the demo team accounts? Real data isn't touched.", { ok: "Remove demo data", danger: true, title: "Remove demo data?" })) return;
+      if (!await confirmBox("Remove all demo photos, visitors, bookings, campaign links, the sample listings, the draft property and the demo team accounts? Real data isn't touched.", { ok: "Remove demo data", danger: true, title: "Remove demo data?" })) return;
       e.target.disabled = true; e.target.textContent = "Removing…";
       try { await DEL("/demo"); toast("Demo data removed"); show(false); loadProperties().catch(() => {}); loadTeam().catch(() => {}); refreshPill(); }
       catch (err) { fail(err); show(true); }

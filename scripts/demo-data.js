@@ -130,6 +130,38 @@ async function add() {
   await addPhotos(d2.lastInsertRowid, [ROOMS[0], ROOMS[1], ROOMS[3]]);
   log('Added a draft property: "4-Bedroom Terrace Duplex" (not public).');
 
+  // A few published sample listings, so the properties page has something to filter
+  const base = { address: "", mapQuery: "", features: [], details: [], plans: [], nearby: [], seoTitle: "", seoDescription: "", whatsappGreeting: "", bookingEnabled: true };
+  const LISTINGS = [
+    ["demo-5-bedroom-detached-ikoyi", "5-Bedroom Detached Duplex", "For sale", { area: "Ikoyi, Lagos", price: 650000000, priceNote: "Governor's Consent",
+      specs: [{ value: "5", label: "Bedrooms" }, { value: "6", label: "Bathrooms" }, { value: "520", label: "Sqm" }, { value: "4", label: "Parking" }],
+      about: ["A detached family home on a quiet close in Old Ikoyi, with a pool, a cinema room and a two-room staff quarters."] },
+      [["Front view", ["#d9e2d4", "#7f9a78"]], ["Living room", ["#efe6da", "#b9a58c"]], ["Pool", ["#d3e6ec", "#6f97a6"]], ["Master bedroom", ["#ebe3d6", "#9f8f7a"]]], 3],
+    ["demo-2-bedroom-apartment-yaba", "2-Bedroom Apartment", "For rent", { area: "Yaba, Lagos", price: 4500000, priceNote: "Per year, plus service charge",
+      specs: [{ value: "2", label: "Bedrooms" }, { value: "2", label: "Bathrooms" }, { value: "95", label: "Sqm" }, { value: "1", label: "Parking" }],
+      about: ["A newly renovated 2-bedroom flat close to the University of Lagos, with prepaid meter, water treatment and 24-hour security."] },
+      [["Building", ["#e3dccf", "#a08f73"]], ["Living room", ["#f0e9df", "#bba98f"]], ["Kitchen", ["#f2f0eb", "#a9a49a"]]], 6],
+    ["demo-serviced-plot-ibeju-lekki", "Serviced Plot of Land", "For sale", { area: "Ibeju-Lekki, Lagos", price: 25000000, priceNote: "600 sqm · C of O · Pay over 12 months",
+      specs: [{ value: "600", label: "Sqm" }, { value: "C of O", label: "Title" }],
+      about: ["Dry, serviced plots in a gated estate with good road access, five minutes from the Lekki Free Trade Zone."] },
+      [["Estate gate", ["#dfe6d2", "#8ea06f"]], ["Plot", ["#e7e1cc", "#a7996b"]], ["Estate road", ["#dad8d0", "#8f8b80"]]], 9],
+    ["demo-office-floor-victoria-island", "Open-plan Office Floor", "For rent", { area: "Victoria Island, Lagos", price: 38000000, priceNote: "Per year",
+      specs: [{ value: "420", label: "Sqm" }, { value: "10", label: "Parking" }, { value: "24/7", label: "Power" }],
+      about: ["A full open-plan floor in a Grade A office building on Adeola Odeku, with fibre, backup power and lift access."] },
+      [["Office floor", ["#e1e6ea", "#8d9aa5"]], ["Reception", ["#ece7e0", "#a69a8a"]], ["Meeting room", ["#e4e8e6", "#8fa39a"]]], 12],
+    ["demo-4-bedroom-semi-detached-magodo", "4-Bedroom Semi-detached Duplex", "Reserved", { area: "Magodo GRA, Lagos", price: 210000000, priceNote: "Reserved: back-up offers welcome",
+      specs: [{ value: "4", label: "Bedrooms" }, { value: "5", label: "Bathrooms" }, { value: "300", label: "Sqm" }, { value: "3", label: "Parking" }],
+      about: ["A bright semi-detached duplex in Magodo Phase 2 with a fitted kitchen, a family lounge and a boys' quarters."] },
+      [["Front view", ["#e6dccd", "#a58e6f"]], ["Living room", ["#efe6da", "#b9a58c"]], ["Bedroom", ["#e9e4dc", "#a39886"]]], 15]
+  ];
+  for (const [slug, title, status, data, rooms, ageDays] of LISTINGS) {
+    const when = new Date(Date.now() - ageDays * 864e5).toISOString();
+    const r = db.prepare("INSERT INTO properties(slug, title, status, published, featured, data, created_at, updated_at) VALUES(?,?,?,1,0,?,?,?)")
+      .run(slug, title, status, JSON.stringify({ ...base, ...data, address: data.area, mapQuery: data.area }), when, when);
+    await addPhotos(r.lastInsertRowid, rooms);
+  }
+  log(`Added ${LISTINGS.length} published sample listings for the properties page.`);
+
   // Team members. Locally the password is demo12345; on a live site it's random,
   // because a known password on a public site would let anyone into the back office.
   const plain = live ? crypto.randomBytes(9).toString("base64url") : "demo12345";
