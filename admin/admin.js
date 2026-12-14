@@ -805,6 +805,7 @@ function renderSettings() {
       ${txt("maintenanceText", "Maintenance message")}</div>`
   };
   body.innerHTML = F[sTab]() + `<div class="savebar" style="max-width:${sTab === "booking" ? 760 : 720}px"><span class="msg" id="sMsg"></span><button class="btn" id="sReset">Discard</button><button class="btn dark" id="sSave">Save</button></div>`;
+  if (sTab === "site") demoCard(body);
   const dirtyUI = () => { const d = leaveGuard(); document.getElementById("sMsg").textContent = d ? "You have unsaved changes" : "All changes saved"; document.querySelector("#sBody .savebar").classList.toggle("dirty", d); };
   dirtyUI();
   body.oninput = body.onchange = e => {
@@ -836,6 +837,46 @@ function renderSettings() {
   document.getElementById("testMail")?.addEventListener("click", async () => {
     try { await POST("/settings/test-email"); toast("Test email sent"); } catch (e) { fail(e); }
   });
+}
+
+/* ---------- Demo data card (Settings → Website) ---------- */
+async function demoCard(body) {
+  const card = document.createElement("div");
+  card.className = "card"; card.style.cssText = "max-width:720px;margin-top:20px";
+  card.innerHTML = `<h2>Demo data</h2>
+    <p class="muted small" style="margin-bottom:12px">Fills the site with sample photos, about 2,000 visitors over 30 days, around 90 bookings, 4 campaign links,
+      a draft property and 3 demo team members, so you can see how everything looks in use. Your own account and the property's text aren't changed.</p>
+    <div id="demoState" class="muted small">Checking…</div>`;
+  body.appendChild(card);
+  const st = card.querySelector("#demoState");
+  const show = loaded => {
+    st.className = "";
+    st.innerHTML = loaded
+      ? `<div class="warnbox" style="margin-bottom:10px">Demo data is loaded. <b>Remove it before the real campaign goes out</b>, or the sample visits and bookings will mix with real ones.</div>
+         <button class="btn danger" id="demoDel">Remove demo data</button>`
+      : `<button class="btn dark" id="demoAdd">Load demo data</button>`;
+    st.querySelector("#demoAdd")?.addEventListener("click", async e => {
+      if (!await confirmBox("Add sample photos, visitors, bookings, campaign links and demo team members to the site? You can remove all of it again with one click.", { ok: "Load demo data", title: "Load demo data?" })) return;
+      e.target.disabled = true; e.target.textContent = "Loading… (about 10 seconds)";
+      try {
+        const r = await POST("/demo");
+        show(true);
+        st.insertAdjacentHTML("afterbegin", `<div class="note" style="margin-bottom:10px">Added ${num(r.bookings)} bookings and ${num(r.events)} visitor events.<br>
+          Demo team sign-ins: <b>bisi@demo.local</b>, <b>chidi@demo.local</b> (Sales) and <b>funke@demo.local</b> (Editor).<br>
+          Password for all three, <b>shown only once</b>: <code style="font-size:14px">${h(r.password)}</code> <button class="btn sm" type="button" id="demoCopy">Copy</button></div>`);
+        st.querySelector("#demoCopy").onclick = () => copy(r.password);
+        toast("Demo data loaded");
+        loadProperties().catch(() => {}); loadTeam().catch(() => {}); refreshPill();
+      } catch (err) { fail(err); show(false); }
+    });
+    st.querySelector("#demoDel")?.addEventListener("click", async e => {
+      if (!await confirmBox("Remove all demo photos, visitors, bookings, campaign links, the draft property and the demo team accounts? Real data isn't touched.", { ok: "Remove demo data", danger: true, title: "Remove demo data?" })) return;
+      e.target.disabled = true; e.target.textContent = "Removing…";
+      try { await DEL("/demo"); toast("Demo data removed"); show(false); loadProperties().catch(() => {}); loadTeam().catch(() => {}); refreshPill(); }
+      catch (err) { fail(err); show(true); }
+    });
+  };
+  try { show((await GET("/demo")).loaded); } catch (e) { st.textContent = e.message; }
 }
 
 /* ======================= Users ======================= */

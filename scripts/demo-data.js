@@ -2,6 +2,7 @@
 //
 //   npm run demo:add     fill the database with realistic sample data
 //   npm run demo:clear   remove every piece of demo data again
+//   or, on a live site: Back office → Settings → Website → Demo data (admins only)
 //
 // Everything added is tagged so "clear" removes only demo data:
 //   bookings → origin 'demo' · events → detail 'demo' · campaigns → notes start with '[demo]'
@@ -16,14 +17,9 @@ const { db, now, getSettings, saveSettings, rowToProperty } = require("../lib/db
 const { hashPassword } = require("../lib/auth");
 
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, "..", "public", "uploads");
-const cmd = process.argv[2];
-const live = process.argv.includes("--live");
-
-if (process.env.DATA_DIR && !live) {
-  console.error("DATA_DIR is set, so this looks like a live server. Demo data would mix with real bookings and statistics.");
-  console.error("If you really mean it, add --live.");
-  process.exit(1);
-}
+// Set by whoever calls add()/clear(): the command line below, or the back office button (server.js)
+let live = false;
+let log = console.log;
 
 /* ---------------- helpers ---------------- */
 let seed = 20261214;
@@ -91,11 +87,14 @@ async function addPhotos(propertyId, rooms) {
 }
 
 /* ---------------- add ---------------- */
+const hasDemo = () => db.prepare("SELECT COUNT(*) n FROM bookings WHERE origin = 'demo'").get().n > 0;
+
 async function add() {
-  if (db.prepare("SELECT COUNT(*) n FROM bookings WHERE origin = 'demo'").get().n) {
-    console.log("Demo data is already there. Run  npm run demo:clear  first if you want fresh data.");
-    return;
+  if (hasDemo()) {
+    log("Demo data is already there. Remove it first if you want fresh data.");
+    return { already: true };
   }
+  seed = 20261214;
   const settings = getSettings();
   const slots = settings.booking.slots, days = settings.booking.days, types = settings.booking.visitTypes;
   const today = lagosToday();
@@ -110,7 +109,7 @@ async function add() {
     fs.writeFileSync(path.join(UPLOAD_DIR, base + "_t.jpg"), await sharp(fp).resize(480, 360, { fit: "cover" }).jpeg({ quality: 70 }).toBuffer());
     db.prepare("INSERT INTO photos(property_id, kind, file, thumb, label, width, height, bytes, sort, created_at) VALUES(?, 'floorplan', ?, ?, 'Floor plan', 2000, 1300, ?, 1, ?)")
       .run(main.id, base + ".jpg", base + "_t.jpg", fp.length, now());
-    console.log(`Added 8 photos and a floor plan to "${main.title}".`);
+    log(`Added 8 photos and a floor plan to "${main.title}".`);
   }
 
   // A second property, left as a draft, to show how several properties look
@@ -129,7 +128,7 @@ async function add() {
   const d2 = db.prepare("INSERT INTO properties(slug, title, status, published, featured, data, created_at, updated_at) VALUES(?,?,?,?,?,?,?,?)")
     .run("demo-4-bedroom-terrace-ikate", "4-Bedroom Terrace Duplex", "Coming soon", 0, 0, JSON.stringify(draftData), now(), now());
   await addPhotos(d2.lastInsertRowid, [ROOMS[0], ROOMS[1], ROOMS[3]]);
-  console.log('Added a draft property: "4-Bedroom Terrace Duplex" (not public).');
+  log('Added a draft property: "4-Bedroom Terrace Duplex" (not public).');
 
   // Team members. Locally the password is demo12345; on a live site it's random,
   // because a known password on a public site would let anyone into the back office.
@@ -139,8 +138,8 @@ async function add() {
   const teamIds = team.map(([n, e, r]) => db.prepare("INSERT INTO users(name, email, pass_hash, role, created_at, last_login) VALUES(?,?,?,?,?,?)")
     .run(n, e, pass, r, now(), momentOn(addDays(today, -int(0, 3)))).lastInsertRowid);
   const salesIds = teamIds.slice(0, 2);
-  console.log(`Added 3 team members (2 sales, 1 editor). Password for each: ${plain}`);
-  if (live) console.log("  (Random because this is a live site. Note it down now; it isn't stored anywhere you can read it.)");
+  log(`Added 3 team members (2 sales, 1 editor). Password for each: ${plain}`);
+  if (live) log("  (Random because this is a live site. Note it down now; it isn't stored anywhere you can read it.)");
 
   // Campaign links
   const camps = [
@@ -152,7 +151,7 @@ async function add() {
   for (const [name, src, ch, open] of camps)
     db.prepare("INSERT INTO campaigns(name, source, channel, property_id, open_booking, notes, created_at) VALUES(?,?,?,?,?,?,?)")
       .run(name, src, ch, main.id, open, "[demo] Sample campaign", momentOn(addDays(today, -32)));
-  console.log("Added 4 campaign links.");
+  log("Added 4 campaign links.");
 
   // Visits, taps and bookings for the last 30 days
   const insEvent = db.prepare("INSERT INTO events(ts, event, source, property_id, visitor, detail) VALUES(?,?,?,?,?, 'demo')");
@@ -227,9 +226,10 @@ async function add() {
     nBookings++;
   }
   db.exec("COMMIT");
-  console.log(`Added ${nEvents.toLocaleString()} visitor events and ${nBookings} bookings over the last 30 days.`);
-  console.log(`\nDone. Open the back office to look around. Remove it all again with:  npm run demo:clear${live ? " -- --live" : ""}`);
-  if (live) console.log("IMPORTANT: clear the demo data before the real campaign goes out, or the fake visits and bookings will mix with real ones.");
+  log(`Added ${nEvents.toLocaleString()} visitor events and ${nBookings} bookings over the last 30 days.`);
+  log(`\nDone. Open the back office to look around. Remove it all again with:  npm run demo:clear${live ? " -- --live" : ""}`);
+  if (live) log("IMPORTANT: clear the demo data before the real campaign goes out, or the fake visits and bookings will mix with real ones.");
+  return { already: false, password: plain, events: nEvents, bookings: nBookings };
 }
 
 /* ---------------- clear ---------------- */
@@ -249,11 +249,32 @@ function clear() {
     db.prepare("DELETE FROM users WHERE id = ?").run(id);
   }
   r.users = demoUsers.length;
-  console.log("Removed demo data:", Object.entries(r).map(([k, v]) => `${v} ${k}`).join(", "));
+  log("Removed demo data: " + Object.entries(r).map(([k, v]) => `${v} ${k}`).join(", "));
+  return r;
 }
 
-(async () => {
-  if (cmd === "add") await add();
-  else if (cmd === "clear") clear();
-  else console.log("Usage: node scripts/demo-data.js add|clear");
-})().catch(e => { try { db.exec("ROLLBACK"); } catch {} console.error(e.message); process.exit(1); });
+/* ---------------- used by the back office button (server.js) ---------------- */
+// Always treated as live there: the site is public, so demo accounts get a random password.
+async function addDemo() {
+  live = true; log = () => {};
+  try { return await add(); }
+  catch (e) { try { db.exec("ROLLBACK"); } catch {} throw e; }
+}
+function clearDemo() { log = () => {}; return clear(); }
+module.exports = { addDemo, clearDemo, hasDemo };
+
+/* ---------------- command line ---------------- */
+if (require.main === module) {
+  const cmd = process.argv[2];
+  live = process.argv.includes("--live");
+  if (process.env.DATA_DIR && !live) {
+    console.error("DATA_DIR is set, so this looks like a live server. Demo data would mix with real bookings and statistics.");
+    console.error("If you really mean it, add --live.");
+    process.exit(1);
+  }
+  (async () => {
+    if (cmd === "add") await add();
+    else if (cmd === "clear") clear();
+    else console.log("Usage: node scripts/demo-data.js add|clear [--live]");
+  })().catch(e => { try { db.exec("ROLLBACK"); } catch {} console.error(e.message); process.exit(1); });
+}

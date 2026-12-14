@@ -594,6 +594,26 @@ api.post("/settings/test-email", auth.requireRight("settings"), wrap(async (req,
   } catch (e) { res.status(400).json({ error: "Sending failed: " + e.message }); }
 }));
 
+/* ---------- Demo data (admins only) ---------- */
+// Same data as `npm run demo:add`, for hosts without a command line (e.g. Render's free plan)
+let demoBusy = false;
+api.get("/demo", auth.requireRight("settings"), (req, res) => res.json({ loaded: require("./scripts/demo-data").hasDemo() }));
+api.post("/demo", auth.requireRight("settings"), wrap(async (req, res) => {
+  if (demoBusy) return res.status(409).json({ error: "Already working on it. Please wait a moment." });
+  demoBusy = true;
+  try {
+    const r = await require("./scripts/demo-data").addDemo();
+    if (r.already) return res.status(400).json({ error: "Demo data is already loaded." });
+    audit(req.user, "load", "demo data", null, `${r.bookings} bookings, ${r.events} events`);
+    res.json({ ok: true, password: r.password, bookings: r.bookings, events: r.events });
+  } finally { demoBusy = false; }
+}));
+api.delete("/demo", auth.requireRight("settings"), (req, res) => {
+  const r = require("./scripts/demo-data").clearDemo();
+  audit(req.user, "remove", "demo data", null, Object.entries(r).map(([k, v]) => `${v} ${k}`).join(", "));
+  res.json({ ok: true, removed: r });
+});
+
 /* ---------- Users ---------- */
 api.get("/users", auth.requireRight("users"), (req, res) =>
   res.json(db.prepare("SELECT id, name, email, role, active, created_at, last_login FROM users ORDER BY name").all()));
