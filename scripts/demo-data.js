@@ -131,13 +131,16 @@ async function add() {
   await addPhotos(d2.lastInsertRowid, [ROOMS[0], ROOMS[1], ROOMS[3]]);
   console.log('Added a draft property: "4-Bedroom Terrace Duplex" (not public).');
 
-  // Team members (password for all: demo12345)
-  const pass = hashPassword("demo12345");
+  // Team members. Locally the password is demo12345; on a live site it's random,
+  // because a known password on a public site would let anyone into the back office.
+  const plain = live ? crypto.randomBytes(9).toString("base64url") : "demo12345";
+  const pass = hashPassword(plain);
   const team = [["Bisi Adewale", "bisi@demo.local", "sales"], ["Chidi Okeke", "chidi@demo.local", "sales"], ["Funke Ola", "funke@demo.local", "editor"]];
   const teamIds = team.map(([n, e, r]) => db.prepare("INSERT INTO users(name, email, pass_hash, role, created_at, last_login) VALUES(?,?,?,?,?,?)")
     .run(n, e, pass, r, now(), momentOn(addDays(today, -int(0, 3)))).lastInsertRowid);
   const salesIds = teamIds.slice(0, 2);
-  console.log("Added 3 team members (2 sales, 1 editor). Password for each: demo12345");
+  console.log(`Added 3 team members (2 sales, 1 editor). Password for each: ${plain}`);
+  if (live) console.log("  (Random because this is a live site. Note it down now; it isn't stored anywhere you can read it.)");
 
   // Campaign links
   const camps = [
@@ -225,7 +228,8 @@ async function add() {
   }
   db.exec("COMMIT");
   console.log(`Added ${nEvents.toLocaleString()} visitor events and ${nBookings} bookings over the last 30 days.`);
-  console.log("\nDone. Open the back office to look around. Remove it all again with:  npm run demo:clear");
+  console.log(`\nDone. Open the back office to look around. Remove it all again with:  npm run demo:clear${live ? " -- --live" : ""}`);
+  if (live) console.log("IMPORTANT: clear the demo data before the real campaign goes out, or the fake visits and bookings will mix with real ones.");
 }
 
 /* ---------------- clear ---------------- */
