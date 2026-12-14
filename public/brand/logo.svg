@@ -1,12 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 112" role="img" aria-label="LAC">
-  <g fill="none" stroke="#B8283C" stroke-width="3" stroke-linejoin="round">
-    <path d="M8 26 60 5l52 21z"/>
-    <rect x="8" y="26" width="104" height="7"/>
-    <rect x="8" y="94" width="104" height="9"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 28 845 786" role="img" aria-label="LAC">
+  <g fill="none" stroke="#B8283C" stroke-width="13" stroke-linejoin="miter">
+    <path d="M36 233 460 40l388 193z"/>
+    <path d="M182 209 460 78l250 131z"/>
+    <rect x="36" y="233" width="812" height="128"/>
+    <rect x="34" y="724" width="804" height="76"/>
   </g>
-  <g fill="#1B6B3A">
-    <path d="M12 42h12v30h19v12H12z"/>
-    <path d="M46 84 59 42h11l13 42H72L64.5 58 57 84z"/>
-    <path d="M108 50a21 21 0 1 0 0 26l-8-7a10.5 10.5 0 1 1 0-12z"/>
-  </g>
+  <path fill="#1B6B3A" d="M80 385H178V628H312L455 385H640C715 385 775 420 808 468L722 498C705 470 685 457 660 457C610 457 572 497 572 545C572 593 610 633 660 633C690 633 712 622 735 605L820 588C790 655 730 697 650 697H385L400 650H512L452 468L366 697H80Z"/>
 </svg>
