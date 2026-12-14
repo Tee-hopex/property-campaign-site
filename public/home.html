@@ -457,7 +457,8 @@ if (!PROPS.length) {
   $("heroPrimary").href = "#contact"; $("heroPrimary").firstChild.textContent = "Talk to us ";
 } else {
   const p = feat, url = "/p/" + encodeURIComponent(p.slug) + (source !== "direct" ? "?src=" + encodeURIComponent(source) : "");
-  $("hdCta").href = url + "#book"; $("hdCta").textContent = "Book a viewing";
+  // Only one listing: the header button books it. Several: a visitor has not chosen one yet, so it stays "Talk to us".
+  if (PROPS.length === 1) { $("hdCta").href = url + "#book"; $("hdCta").textContent = "Book a viewing"; }
   $("heroPrimary").href = "/properties" + (source !== "direct" ? "?src=" + encodeURIComponent(source) : "");
   $("propHeading").textContent = PROPS.length > 1 ? "Featured property" : p.title;
   $("feature").innerHTML = `
