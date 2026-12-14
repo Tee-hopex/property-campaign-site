@@ -100,7 +100,7 @@ function renderSite(req, res, slug) {
     booking: { enabled: b.enabled && property.bookingEnabled !== false && !/sold/i.test(property.status), days: b.days, slots: b.slots,
       leadDays: b.leadDays, windowDays: b.windowDays, blocked: b.blocked, visitTypes: b.visitTypes, intro: b.intro, successText: b.successText,
       today: lagosToday(), full: fullSlots(property.id, settings) },
-    site: { draftBanner: settings.site.draftBanner, draftText: settings.site.draftText, announcement: settings.site.announcementEnabled ? settings.site.announcement : "",
+    site: { announcement: settings.site.announcementEnabled ? settings.site.announcement : "",
       gaId: settings.site.gaId, preview: !row.published || preview }
   };
 

@@ -795,9 +795,6 @@ function renderSettings() {
       ${txt("from", "Send from", "Usually the same as the username.")}
       <div><button type="button" class="btn sm" id="testMail">Send test email</button> <span class="muted small">Save first.</span></div></div>`,
     site: () => `<div class="card form-grid" style="max-width:720px">
-      ${sw("draftBanner", "Show a 'draft' strip at the top of the page")}
-      ${txt("draftText", "Draft strip text")}
-      <div class="warnbox">Turn the draft strip off before the campaign goes out.</div>
       ${sw("announcementEnabled", "Show an announcement bar")}
       ${txt("announcement", "Announcement text", "e.g. December offer: 5% off outright payment. Ends 31 Dec.")}
       ${txt("gaId", "Google Analytics ID (optional)", "e.g. G-XXXXXXX. The back office tracks visits on its own, so this is only needed if you use Google Analytics too.")}

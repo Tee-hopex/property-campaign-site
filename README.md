@@ -25,7 +25,7 @@ Then open http://localhost:4000/admin. The first time it opens, it asks you to c
 | **Viewing schedule** | Day-by-day agenda for the next 7, 14 or 30 days, which you can print. |
 | **Properties** | Create, duplicate, publish/unpublish and delete properties; choose the homepage property; edit the title, web address, status (Sold turns off booking), photos (drag-and-drop upload, automatic compression, captions, reordering, cover photo), floor plans, description, key specs, features, details, price, payment plans (amounts calculated automatically), location, nearby places, SEO title and description, a WhatsApp message per property, and a link-preview mock-up. |
 | **Campaign links** | Create a tracked link for each SMS, ad or post (optionally opening the booking form straight away), copy it, and see visitors, bookings, WhatsApp taps, calls and conversion for each one. |
-| **Settings** | Company name, RC number, address, privacy notice, disclaimer · phone and WhatsApp numbers and the opening message · viewing days, times, bookings per slot, how far ahead people can book, closed dates, viewing types and form wording · email alerts for new bookings (SMTP) · draft strip, announcement bar, Google Analytics, maintenance mode. |
+| **Settings** | Company name, RC number, address, privacy notice, disclaimer · phone and WhatsApp numbers and the opening message · viewing days, times, bookings per slot, how far ahead people can book, closed dates, viewing types and form wording · email alerts for new bookings (SMTP) · announcement bar, Google Analytics, maintenance mode. |
 | **Users** | Add team members as **Admin** (everything), **Editor** (properties, campaigns, bookings) or **Sales** (dashboard and bookings only); disable accounts; reset passwords. |
 | **Activity log** | Every change, showing who made it and when. |
 
@@ -33,10 +33,9 @@ Then open http://localhost:4000/admin. The first time it opens, it asks you to c
 1. Add the real property: details, photos and payment plans (**Properties**).
 2. Fill in the real company and contact details (**Settings → Company**, **Contact & WhatsApp**).
 3. Set viewing days, times and closed dates (**Settings → Viewings**).
-4. Turn off the draft strip (**Settings → Website**).
-5. Set up email alerts and send a test (**Settings → Email alerts**).
-6. Create the MTN BrandX link (**Campaign links**) and use it in the message.
-7. Book a test viewing on your phone, then check it shows up in **Bookings**.
+4. Set up email alerts and send a test (**Settings → Email alerts**).
+5. Create the MTN BrandX link (**Campaign links**) and use it in the message.
+6. Book a test viewing on your phone, then check it shows up in **Bookings**.
 
 ## Hosting (Render)
 The site is set up for [Render](https://render.com) using `render.yaml`:
