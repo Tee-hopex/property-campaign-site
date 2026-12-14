@@ -6,7 +6,7 @@
 <title>{{TITLE}}</title>
 <meta name="description" content="{{DESCRIPTION}}">
 <meta name="theme-color" content="#0D2E1C">
-<link rel="icon" href="/brand/logo.svg" type="image/svg+xml">
+<link rel="icon" href="/brand/logo.svg?v=5245e144" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Zilla+Slab:wght@600;700&display=swap" rel="stylesheet">
@@ -29,7 +29,7 @@
     --radius:10px;
   }
   *{box-sizing:border-box;min-width:0;margin:0;padding:0}
-  html{scroll-behavior:smooth;scroll-padding-top:64px;-webkit-text-size-adjust:100%}
+  html{scroll-behavior:smooth;scroll-padding-top:64px;-webkit-text-size-adjust:100%;overflow-x:hidden}
   body{font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);overflow-x:clip;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
   a{color:inherit}
   img{display:block;max-width:100%}
@@ -160,6 +160,14 @@
   .bar{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
   .bar .btn{min-height:46px;padding:0 10px;font-size:.92rem}
   @media(min-width:900px){.bar{display:none}body{padding-bottom:0}}
+  /* phones turned sideways: keep the photo and the contact bar from filling the screen */
+  @media(orientation:landscape) and (max-height:520px){
+    .slide{aspect-ratio:auto;height:calc(100vh - 150px);height:calc(100svh - 150px)}
+    .top .wrap{height:54px}
+    .bar{padding:6px 12px calc(6px + env(safe-area-inset-bottom))}.bar .btn{min-height:40px}
+    body{padding-bottom:calc(56px + env(safe-area-inset-bottom))}
+    dialog.modal{max-height:96vh;max-height:96dvh}
+  }
 </style>
 <style>
   .banner{background:var(--green);color:#fff;font-size:14px;text-align:center;padding:8px 14px}
@@ -192,7 +200,7 @@
 
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="/"><img src="/brand/logo.svg" alt=""><span><span id="brand"></span><small>All properties &amp; services</small></span></a>
+    <a class="brand" href="/"><img src="/brand/logo.svg?v=5245e144" alt=""><span><span id="brand"></span><small>All properties &amp; services</small></span></a>
     <a class="call" href="#" data-call id="topCall"></a>
   </div>
 </header>
@@ -320,7 +328,7 @@
 
 <footer>
   <div class="wrap">
-    <p style="display:flex;align-items:center;gap:12px;margin-bottom:14px"><span style="background:#fff;border-radius:8px;padding:4px;display:inline-flex"><img src="/brand/logo.svg" alt="" width="34" height="34"></span><span><b id="devName"></b><br><span id="devTag"></span></span></p>
+    <p style="display:flex;align-items:center;gap:12px;margin-bottom:14px"><span style="background:#fff;border-radius:8px;padding:4px;display:inline-flex"><img src="/brand/logo.svg?v=5245e144" alt="" width="34" height="34"></span><span><b id="devName"></b><br><span id="devTag"></span></span></p>
     <p id="devInfo"></p>
     <p id="privacy"></p>
     <p id="disclaimer"></p>

@@ -169,6 +169,7 @@ app.get("/healthz", (req, res) => {
 app.get("/", renderHome);
 app.get("/p/:slug", (req, res) => renderSite(req, res, req.params.slug));
 app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "30d", immutable: true }));
+app.use("/brand", express.static(path.join(PUBLIC_DIR, "brand"), { maxAge: "5m" })); // logo: short cache so changes show quickly
 app.use(express.static(PUBLIC_DIR, { index: false, maxAge: "1h" }));
 
 /* ---------- Public API: tracking ---------- */
