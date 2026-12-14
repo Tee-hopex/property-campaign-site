@@ -246,7 +246,7 @@ api.use(express.json({ limit: "1mb" }));
 
 /* ---------- Setup & session ---------- */
 const userCount = () => db.prepare("SELECT COUNT(*) AS n FROM users").get().n;
-api.get("/setup-status", (req, res) => res.json({ needsSetup: userCount() === 0 }));
+api.get("/setup-status", (req, res) => { const c = getSettings().company; res.json({ needsSetup: userCount() === 0, company: c.name, tagline: c.tagline }); });
 api.post("/setup", auth.rateLimit({ windowMs: 15 * 60e3, max: 10 }), (req, res) => {
   if (userCount() > 0) return res.status(400).json({ error: "Setup is already complete." });
   const { name, email, password } = req.body || {};
@@ -273,7 +273,7 @@ api.post("/logout", (req, res) => { auth.destroySession(req, res); res.json({ ok
 api.use(auth.requireUser);
 api.get("/me", (req, res) => {
   const s = getSettings();
-  res.json({ ...req.user, rights: auth.ROLE_RIGHTS[req.user.role] || [], company: s.company.name, slots: s.booking.slots, visitTypes: s.booking.visitTypes });
+  res.json({ ...req.user, rights: auth.ROLE_RIGHTS[req.user.role] || [], company: s.company.name, tagline: s.company.tagline, slots: s.booking.slots, visitTypes: s.booking.visitTypes });
 });
 api.post("/me/password", (req, res) => {
   const { current, password } = req.body || {};
@@ -301,7 +301,8 @@ api.get("/stats", auth.requireRight("dashboard"), (req, res) => {
   const totals = {
     visitors: evMap.page_view?.v || 0, pageViews: evMap.page_view?.n || 0,
     bookingOpens: evMap.booking_open?.n || 0, whatsapp: evMap.whatsapp_click?.n || 0, calls: evMap.call_click?.n || 0,
-    maps: evMap.map_open?.n || 0, bookings: bookingsMade
+    maps: evMap.map_open?.n || 0, bookings: bookingsMade,
+    homeVisitors: db.prepare("SELECT COUNT(DISTINCT visitor) AS v FROM events WHERE event = 'home_view' AND ts >= ? AND ts < ?").get(a, z).v
   };
 
   const days = [];

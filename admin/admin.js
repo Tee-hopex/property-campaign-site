@@ -22,6 +22,9 @@ const waNum = p => String(p || "").replace(/\D/g, "");
 const debounce = (fn, ms = 300) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 const clone = o => JSON.parse(JSON.stringify(o));
 const fill = (tpl, vals) => String(tpl || "").replace(/\{(\w+)\}/g, (m, k) => k in vals ? vals[k] : m);
+const LOGO = window.LOGO || "/brand/logo.svg";
+const initials = n => String(n || "?").trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+const greeting = () => { const hr = new Date().getHours(); return hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening"; };
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const STATUSES = ["New", "Confirmed", "Completed", "No-show", "Cancelled"];
 const PROP_STATUSES = ["For sale", "For rent", "Coming soon", "Reserved", "Sold"];
@@ -103,17 +106,17 @@ function shell() {
   if (document.querySelector(".shell")) return;
   app.innerHTML = `<div class="shell">
     <nav class="side" aria-label="Main">
-      <div class="logo">${h(state.me.company || "Back office")}<small>Back office</small></div>
+      <a class="logo" href="#/"><span class="tile"><img src="${h(LOGO)}" alt=""></span><span><b>${h(state.me.company || "Back office")}</b><small>Back office</small></span></a>
       ${NAV.filter(n => can(n.right)).map(n => `<a href="#/${n.r}" data-r="${n.r}">${icon(n.i)}${h(n.t)}${n.pill ? '<span class="pill hide" id="newPill"></span>' : ""}</a>`).join("")}
       <div class="sep"></div>
       <a href="/" target="_blank" rel="noopener">${icon("M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3")}View live site</a>
       <a href="#/account" data-r="account">${icon("M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z")}My account</a>
       <a href="#" id="logout">${icon("M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9")}Sign out</a>
       <div class="grow"></div>
-      <div class="who"><b>${h(state.me.name)}</b>${h(state.me.email)} · ${h(state.me.role)}</div>
+      <div class="who"><span class="av">${h(initials(state.me.name))}</span><span><b>${h(state.me.name)}</b>${h(state.me.email)} · ${h(state.me.role)}</span></div>
     </nav>
     <div>
-      <div class="topm"><button type="button" id="menuBtn" aria-label="Menu">☰</button><b>${h(state.me.company || "Back office")}</b></div>
+      <div class="topm"><button type="button" id="menuBtn" aria-label="Menu">${icon("M3 6h18M3 12h18M3 18h18")}</button><span class="tile"><img src="${h(LOGO)}" alt=""></span><b>${h(state.me.company || "Back office")}</b></div>
       <main class="content" id="view"></main>
     </div></div>`;
   document.getElementById("logout").onclick = async e => { e.preventDefault(); await POST("/logout").catch(() => {}); location.hash = ""; state.me = null; renderLogin(); };
@@ -162,16 +165,23 @@ const propOptions = (sel, allLabel) => (allLabel ? `<option value="">${h(allLabe
 
 /* ======================= Login / setup ======================= */
 async function renderLogin() {
-  const { needsSetup } = await fetch("/api/admin/setup-status").then(r => r.json()).catch(() => ({}));
-  app.innerHTML = `<div class="login"><form class="card form-grid" id="lf" novalidate>
-    <div><h1>${needsSetup ? "Create your admin account" : "Sign in"}</h1>
-    <p class="muted small">${needsSetup ? "This is the first time the back office has been opened. This account will have full access." : "Property back office"}</p></div>
+  const { needsSetup, company = "", tagline = "" } = await fetch("/api/admin/setup-status").then(r => r.json()).catch(() => ({}));
+  app.innerHTML = `<div class="login">
+    <aside class="brandside">
+      <img class="mark" src="${h(LOGO)}" alt="">
+      <div><span class="tile"><img src="${h(LOGO)}" alt=""></span>
+        <h2>${h(company || "Back office")}</h2><p>${h(tagline)}</p></div>
+      <div class="foot">Staff back office · bookings, properties and campaigns</div>
+    </aside>
+    <div class="formside"><form class="form-grid" id="lf" novalidate>
+    <div><span class="eyebrow">Back office</span><h1>${needsSetup ? "Create your admin account" : "Welcome back"}</h1>
+    <p class="muted" style="margin-top:6px">${needsSetup ? "This is the first time the back office has been opened. This account will have full access." : "Sign in to manage bookings, properties and the website."}</p></div>
     ${needsSetup ? `<div class="f"><label for="n">Your name</label><input type="text" id="n" autocomplete="name" required></div>` : ""}
     <div class="f"><label for="e">Email</label><input type="email" id="e" autocomplete="username" required></div>
     <div class="f"><label for="p">Password</label><input type="password" id="p" autocomplete="${needsSetup ? "new-password" : "current-password"}" required>
       ${needsSetup ? '<span class="hint">At least 8 characters.</span>' : ""}</div>
     <div class="err" id="le" role="alert"></div>
-    <button class="btn dark" type="submit">${needsSetup ? "Create account" : "Sign in"}</button></form></div>`;
+    <button class="btn dark" type="submit">${needsSetup ? "Create account" : "Sign in"}</button></form></div></div>`;
   const f = document.getElementById("lf");
   f.querySelector("input").focus();
   f.onsubmit = async e => {
@@ -208,13 +218,13 @@ async function vDashboard() {
   const statusCount = Object.fromEntries(s.status.map(x => [x.status, x.n]));
 
   view().innerHTML = `
-  <div class="ph"><div><h1>Dashboard</h1><p>${fmtDate(s.from, { year: "numeric" })} – ${fmtDate(s.to, { year: "numeric" })}</p></div>
+  <div class="ph"><div><div class="hello">${greeting()}, ${h(String(state.me.name).split(" ")[0])}</div><h1>Dashboard</h1><p>${fmtDate(s.from, { year: "numeric" })} – ${fmtDate(s.to, { year: "numeric" })}${dash.property ? "" : ` · ${num(t.homeVisitors || 0)} visited the company home page`}</p></div>
     <div class="acts">
       <select id="dRange" aria-label="Date range"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="month">This month</option></select>
       <select id="dProp" aria-label="Property">${propOptions(dash.property, "All properties")}</select>
     </div></div>
-  ${s.needAction ? `<a class="card" href="#/bookings" data-new style="display:flex;justify-content:space-between;align-items:center;text-decoration:none;margin-bottom:14px;border-color:#111">
-     <span><b>${s.needAction} new booking${s.needAction > 1 ? "s" : ""}</b> waiting to be confirmed</span><span class="btn sm dark">Review</span></a>` : ""}
+  ${s.needAction ? `<a class="alert" href="#/bookings" data-new>
+     <span><span class="dot"></span><b>${s.needAction} new booking${s.needAction > 1 ? "s" : ""}</b> waiting to be confirmed</span><span class="btn sm red">Review</span></a>` : ""}
   <div class="kpis">
     <div class="kpi"><span>Visitors</span><b>${num(t.visitors)}</b><small>${num(t.pageViews)} page views</small></div>
     <div class="kpi dark"><span>Total leads</span><b>${num(leads)}</b><small>${pct(leads, t.visitors)} of visitors</small></div>
@@ -287,17 +297,19 @@ async function loadBookings() {
   const box = document.getElementById("bList"); if (!box) return;
   const d = await GET("/bookings?" + bqs() + "&size=50");
   if (!d.rows.length) { box.innerHTML = `<div class="tw"><div class="empty">No bookings match these filters.</div></div>`; return; }
-  box.innerHTML = `<div class="tw"><table><thead><tr><th>Viewing</th><th>Name</th><th>Phone</th><th>Type</th><th>Property</th><th>Source</th><th>Status</th><th>Assigned</th><th></th></tr></thead><tbody>
+  const PHONE = "M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z";
+  const CHAT = "M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2-5.4A8.4 8.4 0 1 1 21 11.5z";
+  box.innerHTML = `<div class="tw bk"><table><thead><tr><th>Viewing</th><th>Name</th><th>Phone</th><th>Property</th><th>Source</th><th>Status</th><th>Assigned</th><th></th></tr></thead><tbody>
   ${d.rows.map(b => `<tr class="click" data-id="${b.id}">
-    <td class="nowrap"><b>${relDay(b.date) || fmtDate(b.date)}</b><div class="muted small">${h(b.time)}${relDay(b.date) ? " · " + fmtDate(b.date) : ""}</div></td>
-    <td><b>${h(b.name)}</b><div class="muted small">${h(b.ref)}</div></td>
-    <td class="nowrap">${h(b.phone)}</td>
-    <td class="small">${h(b.visit_type)}</td>
-    <td class="small">${h(b.property || "–")}</td>
-    <td class="small">${h(b.source)}</td>
-    <td><select class="stSel" data-id="${b.id}" aria-label="Status" style="min-height:32px;padding:4px 8px;font-size:13px;width:auto">${STATUSES.map(s => `<option${s === b.status ? " selected" : ""}>${s}</option>`).join("")}</select></td>
-    <td class="small">${h(b.assigned_name || "–")}</td>
-    <td class="nowrap"><a class="btn sm ghost" href="tel:${h(b.phone)}" title="Call" data-stop>Call</a><a class="btn sm ghost" href="https://wa.me/${waNum(b.phone)}" target="_blank" rel="noopener" data-stop>WhatsApp</a></td>
+    <td class="nowrap c-when"><b>${relDay(b.date) || fmtDate(b.date)}</b><div class="muted small">${h(b.time)}${relDay(b.date) ? " · " + fmtDate(b.date) : ""}</div></td>
+    <td class="c-name nowrap"><b>${h(b.name)}</b><div class="muted small">${h(b.ref)}</div></td>
+    <td class="nowrap c-phone">${h(b.phone)}</td>
+    <td class="small c-prop">${h(b.property || "–")}<div class="muted">${h(b.visit_type)}</div></td>
+    <td class="small c-src">${h(b.source)}</td>
+    <td class="c-meta">${h(b.visit_type)} · ${h(b.property || "–")}${b.assigned_name ? " · " + h(b.assigned_name) : ""}</td>
+    <td class="c-status"><select class="stSel" data-id="${b.id}" data-st="${h(b.status)}" aria-label="Status" style="min-height:32px;padding:4px 8px;font-size:13px;width:auto">${STATUSES.map(s => `<option${s === b.status ? " selected" : ""}>${s}</option>`).join("")}</select></td>
+    <td class="small c-assign">${h(b.assigned_name || "–")}</td>
+    <td class="nowrap c-acts"><a class="btn sm ghost" href="tel:${h(b.phone)}" title="Call ${h(b.name)}" aria-label="Call ${h(b.name)}" data-stop>${icon(PHONE)}<span>Call</span></a><a class="btn sm ghost" href="https://wa.me/${waNum(b.phone)}" target="_blank" rel="noopener" title="WhatsApp ${h(b.name)}" aria-label="WhatsApp ${h(b.name)}" data-stop>${icon(CHAT)}<span>WhatsApp</span></a></td>
   </tr>`).join("")}</tbody></table></div>
   <div class="pager"><span>${num(d.total)} booking${d.total === 1 ? "" : "s"}</span><span>
     <button class="btn sm" id="pPrev" ${d.page <= 1 ? "disabled" : ""}>Previous</button>
@@ -308,7 +320,7 @@ async function loadBookings() {
     openBooking(Number(tr.dataset.id), loadBookings);
   });
   box.querySelectorAll(".stSel").forEach(s => s.onchange = async () => {
-    try { await PUT("/bookings/" + s.dataset.id, { status: s.value }); toast("Status updated"); refreshPill(); } catch (e) { fail(e); }
+    try { await PUT("/bookings/" + s.dataset.id, { status: s.value }); s.dataset.st = s.value; toast("Status updated"); refreshPill(); } catch (e) { fail(e); }
   });
   document.getElementById("pPrev").onclick = () => { bq.page--; loadBookings(); };
   document.getElementById("pNext").onclick = () => { bq.page++; loadBookings(); };
