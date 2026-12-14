@@ -683,7 +683,8 @@ function uploadFiles(kind, files) {
 /* ======================= Campaign links ======================= */
 const campaignUrl = c => {
   const p = state.properties.find(x => x.id === c.property_id);
-  return `${location.origin}${p && !p.featured ? "/p/" + p.slug : "/"}?src=${c.source}${c.open_booking ? "#book" : ""}`;
+  const target = p || state.properties.find(x => x.featured) || state.properties[0];
+  return `${location.origin}${target ? "/p/" + target.slug : "/"}?src=${c.source}${c.open_booking ? "#book" : ""}`;
 };
 async function vCampaigns() {
   const [list] = await Promise.all([GET("/campaigns"), loadProperties()]);
@@ -738,7 +739,7 @@ function editCampaign(c) {
 }
 
 /* ======================= Settings ======================= */
-const STABS = [["company", "Company & legal"], ["contact", "Contact & WhatsApp"], ["booking", "Viewings"], ["notifications", "Email alerts"], ["site", "Website"]];
+const STABS = [["company", "Company & legal"], ["home", "Homepage"], ["contact", "Contact & WhatsApp"], ["booking", "Viewings"], ["notifications", "Email alerts"], ["site", "Website"]];
 let sTab = "company", sDraft = null;
 async function vSettings() {
   state.settings = await GET("/settings");
@@ -765,12 +766,25 @@ function renderSettings() {
   const F = {
     company: () => `<div class="card form-grid" style="max-width:720px">
       ${txt("name", "Company name", "Shown at the top of the page and in the footer.")}
+      ${txt("tagline", "What the company does", "Shown under the name, e.g. Estate Surveyors & Valuers, Arbitrators, Town & Country Planners and Project Managers")}
       <div class="g g2">${txt("rc", "RC number", "", 'placeholder="RC 1234567"')}${txt("privacyEmail", "Privacy contact email")}</div>
       ${txt("address", "Office address")}
       ${area("privacyNotice", "Privacy notice", "Shown in the footer and the booking form. {privacyEmail} is replaced with the email above.", 4)}
       ${area("disclaimer", "Footer disclaimer", "", 2)}</div>`,
+    home: () => `<div class="card form-grid" style="max-width:720px">
+      <div class="note">The text on the company homepage (${h(location.origin)}/). Property pages are edited under Properties. <a href="/" target="_blank" rel="noopener">Open the homepage</a></div>
+      ${txt("heroEyebrow", "Small line above the headline")}
+      ${area("heroTitle", "Headline", "Each line here becomes a line on the page. Keep it short: 2 lines of 2–4 words work best.", 2)}
+      ${area("heroText", "Text under the headline", "", 2)}
+      ${area("services", "Services", "One service per line, written as: Title | short description. The first 6 look best.", 7)}
+      ${area("approach", "How we work (steps)", "One step per line, written as: Title | short description.", 5)}
+      ${txt("aboutTitle", "About: opening sentence", "Shown large, and lights up word by word as visitors scroll.")}
+      ${area("about", "About: text", "Leave an empty line between paragraphs. The first paragraph joins the large opening sentence.", 6)}
+      ${txt("contactTitle", "Contact section headline")}</div>`,
     contact: () => `<div class="card form-grid" style="max-width:720px">
       <div class="g g2">${txt("callNumber", "Phone number to dial", "International format, e.g. +2348031234567", 'inputmode="tel"')}${txt("callDisplay", "Phone number as shown", "How it's written on the page, e.g. 0803 123 4567")}</div>
+      ${txt("otherPhones", "Other phone numbers", "Listed on the homepage. Separate with commas.")}
+      <div class="g g2">${txt("email", "Main email", "", 'inputmode="email"')}${txt("otherEmails", "Other emails", "Separate with commas.")}</div>
       ${txt("whatsapp", "WhatsApp number", "Digits only, with country code: 2348031234567", 'inputmode="numeric"')}
       ${area("whatsappGreeting", "WhatsApp opening message", "Pre-filled when a visitor taps WhatsApp. You can use {title}, {area} and {price}. Each property can override it.")}
       <div class="inline"><a class="btn sm" id="testWa" target="_blank" rel="noopener">Test WhatsApp link</a><a class="btn sm" id="testCall">Test call link</a></div></div>`,

@@ -52,6 +52,15 @@ const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch
 
 /* ================= Public site ================= */
 const TEMPLATE_PATH = path.join(PUBLIC_DIR, "index.html");
+const HOME_TEMPLATE_PATH = path.join(PUBLIC_DIR, "home.html");
+const toJsonScript = obj => JSON.stringify(obj).replace(/</g, "\\u003c").replace(/[\u2028\u2029]/g, c => "\\u" + c.charCodeAt(0).toString(16));
+function fillTemplate(file, vals, data) {
+  let html = fs.readFileSync(file, "utf8");
+  for (const [k, v] of Object.entries(vals)) html = html.split("{{" + k + "}}").join(escHtml(v));
+  return html.replace("/*__SITE_DATA__*/null", () => toJsonScript(data));
+}
+const companyPublic = s => ({ name: s.company.name, tagline: s.company.tagline, rc: s.company.rc, address: s.company.address,
+  privacyEmail: s.company.privacyEmail, privacyNotice: s.company.privacyNotice.replace("{privacyEmail}", s.company.privacyEmail), disclaimer: s.company.disclaimer });
 
 function publicProperty(row) {
   const p = rowToProperty(row);
@@ -94,8 +103,7 @@ function renderSite(req, res, slug) {
   const b = settings.booking;
   const site = {
     property,
-    company: { name: settings.company.name, rc: settings.company.rc, address: settings.company.address, privacyEmail: settings.company.privacyEmail,
-      privacyNotice: settings.company.privacyNotice.replace("{privacyEmail}", settings.company.privacyEmail), disclaimer: settings.company.disclaimer },
+    company: companyPublic(settings),
     contact: { ...settings.contact, whatsappGreeting: property.whatsappGreeting || settings.contact.whatsappGreeting },
     booking: { enabled: b.enabled && property.bookingEnabled !== false && !/sold/i.test(property.status), days: b.days, slots: b.slots,
       leadDays: b.leadDays, windowDays: b.windowDays, blocked: b.blocked, visitTypes: b.visitTypes, intro: b.intro, successText: b.successText,
@@ -107,14 +115,49 @@ function renderSite(req, res, slug) {
   const title = property.seoTitle || `${property.title}, ${property.area}`;
   const desc = property.seoDescription || `${property.title} in ${property.area}. ${naira(property.price)}. Book a viewing today.`;
   const og = property.photos[0] ? `${req.protocol}://${req.get("host")}${property.photos[0].src}` : "";
-  const json = JSON.stringify(site).replace(/</g, "\\u003c").replace(/[\u2028\u2029]/g, c => "\\u" + c.charCodeAt(0).toString(16));
-  const html = fs.readFileSync(TEMPLATE_PATH, "utf8")
-    .replace(/{{TITLE}}/g, escHtml(title))
-    .replace(/{{DESCRIPTION}}/g, escHtml(desc))
-    .replace(/{{OG_IMAGE}}/g, escHtml(og))
-    .replace("/*__SITE_DATA__*/null", json);
   res.setHeader("Cache-Control", "no-store");
-  res.type("html").send(html);
+  res.type("html").send(fillTemplate(TEMPLATE_PATH, { TITLE: title, DESCRIPTION: desc, OG_IMAGE: og }, site));
+}
+
+// Company home page. Old campaign links (/?src=code) still go straight to their property.
+function renderHome(req, res) {
+  const settings = getSettings();
+  const user = auth.currentUser(req);
+  if (settings.site.maintenance && !(user && req.query.preview === "1")) return simplePage(res, 503, settings.company.name, settings.site.maintenanceText, settings);
+
+  const src = req.query.src ? cleanSource(req.query.src) : "";
+  if (src) {
+    const camp = db.prepare("SELECT property_id FROM campaigns WHERE source = ?").get(src);
+    if (camp) {
+      const prop = (camp.property_id && db.prepare("SELECT slug FROM properties WHERE id = ? AND published = 1").get(camp.property_id))
+        || db.prepare("SELECT slug FROM properties WHERE published = 1 ORDER BY featured DESC, updated_at DESC LIMIT 1").get();
+      if (prop) return res.redirect(302, `/p/${encodeURIComponent(prop.slug)}?src=${src}`);
+    }
+  }
+
+  const rows = db.prepare("SELECT * FROM properties WHERE published = 1 ORDER BY featured DESC, updated_at DESC LIMIT 24").all();
+  const properties = rows.map(r => {
+    const p = publicProperty(r);
+    return { id: p.id, slug: p.slug, title: p.title, status: p.status, featured: p.featured, area: p.area, price: p.price, priceNote: p.priceNote,
+      specs: p.specs.slice(0, 4), about: p.about[0] || "", photo: p.photos[0]?.src || "", photos: p.photos.slice(0, 4).map(x => x.src) };
+  });
+  const lines = t => String(t || "").split("\n").map(x => x.trim()).filter(Boolean);
+  const pairs = t => lines(t).map(l => { const [title, ...rest] = l.split("|"); return { title: title.trim(), text: rest.join("|").trim() }; });
+  const list = t => String(t || "").split(",").map(x => x.trim()).filter(Boolean);
+  const h = settings.home, c = settings.contact;
+  const data = {
+    company: companyPublic(settings),
+    contact: { callNumber: c.callNumber, callDisplay: c.callDisplay, whatsapp: c.whatsapp, email: c.email, otherPhones: list(c.otherPhones), otherEmails: list(c.otherEmails) },
+    home: { eyebrow: h.heroEyebrow, title: lines(h.heroTitle), text: h.heroText, services: pairs(h.services), approach: pairs(h.approach),
+      aboutTitle: h.aboutTitle, about: String(h.about || "").split(/\n\s*\n/).map(x => x.trim()).filter(Boolean), contactTitle: h.contactTitle },
+    properties,
+    site: { announcement: settings.site.announcementEnabled ? settings.site.announcement : "", gaId: settings.site.gaId, preview: !!user }
+  };
+  const base = `${req.protocol}://${req.get("host")}`;
+  const title = settings.company.tagline ? `${settings.company.name} | ${settings.company.tagline}` : settings.company.name;
+  res.setHeader("Cache-Control", "no-store");
+  res.type("html").send(fillTemplate(HOME_TEMPLATE_PATH,
+    { TITLE: title, DESCRIPTION: h.heroText || settings.company.tagline, OG_IMAGE: base + (properties[0]?.photo || "/brand/logo.svg") }, data));
 }
 
 // Health check for the host (Render): confirms the server and database respond
@@ -123,13 +166,13 @@ app.get("/healthz", (req, res) => {
   catch { res.status(503).json({ ok: false }); }
 });
 
-app.get("/", (req, res) => renderSite(req, res, null));
+app.get("/", renderHome);
 app.get("/p/:slug", (req, res) => renderSite(req, res, req.params.slug));
 app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "30d", immutable: true }));
 app.use(express.static(PUBLIC_DIR, { index: false, maxAge: "1h" }));
 
 /* ---------- Public API: tracking ---------- */
-const EVENTS = new Set(["page_view", "booking_open", "whatsapp_click", "call_click", "map_open", "photo_view", "floorplan_view"]);
+const EVENTS = new Set(["home_view", "page_view", "booking_open", "whatsapp_click", "call_click", "map_open", "photo_view", "floorplan_view"]);
 app.post("/api/event", auth.rateLimit({ windowMs: 60e3, max: 120 }), express.text({ type: "*/*", limit: "4kb" }), (req, res) => {
   let d = {};
   try { d = JSON.parse(req.body || "{}"); } catch {}
