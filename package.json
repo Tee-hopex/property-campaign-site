@@ -10,7 +10,9 @@
   },
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "demo:add": "node scripts/demo-data.js add",
+    "demo:clear": "node scripts/demo-data.js clear"
   },
   "dependencies": {
     "express": "^5.3.0",
