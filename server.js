@@ -139,7 +139,9 @@ function renderHome(req, res) {
   const properties = rows.map(r => {
     const p = publicProperty(r);
     return { id: p.id, slug: p.slug, title: p.title, status: p.status, featured: p.featured, area: p.area, price: p.price, priceNote: p.priceNote,
-      specs: p.specs.slice(0, 4), about: p.about[0] || "", photo: p.photos[0]?.src || "", photos: p.photos.slice(0, 4).map(x => x.src) };
+      specs: p.specs.slice(0, 4), about: p.about[0] || "", photo: p.photos[0]?.src || "", photos: p.photos.slice(0, 4).map(x => x.src),
+      // the hero background never uses sample photos from the demo data (files named demo_*)
+      heroPhoto: p.photos.find(x => !x.src.startsWith("/uploads/demo_"))?.src || "" };
   });
   const lines = t => String(t || "").split("\n").map(x => x.trim()).filter(Boolean);
   const pairs = t => lines(t).map(l => { const [title, ...rest] = l.split("|"); return { title: title.trim(), text: rest.join("|").trim() }; });

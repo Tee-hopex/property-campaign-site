@@ -428,8 +428,8 @@ $("heroEyebrow").textContent = H.eyebrow;
 $("heroTitle").innerHTML = H.title.map((l, i) => `<span class="ln"><span style="animation-delay:${(.35 + i * .14).toFixed(2)}s">${esc(l)}</span></span>`).join("");
 $("heroText").textContent = H.text;
 const feat = PROPS[0];
-if (feat && feat.photo) {
-  $("heroImg").src = feat.photo; $("heroImg").alt = "";
+if (feat && feat.heroPhoto) {
+  $("heroImg").src = feat.heroPhoto; $("heroImg").alt = "";
   $("heroMedia").classList.remove("hide"); $("hero").classList.remove("noimg");
 }
 
